@@ -13,6 +13,7 @@
 - IndexedDBへのローカル保存
 - Service Workerによる静的ファイルキャッシュ
 - PWA向けmanifestとiPhone Safari向けmeta設定
+- iPhoneホーム画面追加用のPNGアイコン
 
 ## 起動手順
 
@@ -88,7 +89,6 @@ GitHub Pagesでは、GitHub Actionsが `dist` の内容を公開します。
 
 追加で検討するとよい設定:
 
-- iPhone向けにPNGの `apple-touch-icon` を追加
 - カスタムドメインを使う場合は `public/CNAME` を追加
 
 ## 今後追加しやすい機能

@@ -286,6 +286,10 @@ h3 {
   gap: 10px;
 }
 
+.list-panel .event-list {
+  gap: 6px;
+}
+
 .event-card {
   display: flex;
   align-items: flex-start;
@@ -297,9 +301,24 @@ h3 {
   background: var(--surface);
 }
 
+.event-card.compact {
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+}
+
 .event-card time {
   color: var(--primary-strong);
   font-weight: 700;
+}
+
+.event-card.compact time {
+  font-size: 0.78rem;
+}
+
+.event-card.compact h3 {
+  margin-top: 1px;
+  font-size: 0.95rem;
 }
 
 .event-card p {
@@ -314,9 +333,20 @@ h3 {
   gap: 8px;
 }
 
+.event-card.compact .event-actions {
+  flex-basis: 58px;
+  gap: 4px;
+}
+
 .event-actions button {
   min-height: 40px;
   font-size: 0.86rem;
+}
+
+.event-card.compact .event-actions button {
+  min-height: 32px;
+  padding: 0 8px;
+  font-size: 0.76rem;
 }
 
 .event-actions .danger {

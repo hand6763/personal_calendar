@@ -29,9 +29,11 @@ const monthDays = computed(() => buildMonthDays(currentMonth.value));
 const monthLabel = computed(() => formatMonthLabel(currentMonth.value));
 const selectedLabel = computed(() => formatDayLabel(selectedDate.value));
 const selectedEvents = computed(() => events.value.filter((event) => event.date === selectedDate.value));
-// 一覧表示は「今日から」ではなく全予定を日付順で見せる。過去予定の確認にも使うため。
+// 一覧表示は直近の予定確認を優先し、現在日時以降の予定だけを近い順で見せる。
 const sortedEvents = computed(() =>
-  [...events.value].sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
+  events.value
+    .filter((event) => getEventDateTime(event) >= new Date())
+    .sort((a, b) => getEventDateTime(a) - getEventDateTime(b))
 );
 const eventCountByDate = computed(() =>
   events.value.reduce((map, event) => {
@@ -39,6 +41,15 @@ const eventCountByDate = computed(() =>
     return map;
   }, {})
 );
+
+/**
+ * 予定の日付と時刻をDateに変換する。
+ * @param {object} event 予定レコード。
+ * @returns {Date} 予定日時。
+ */
+function getEventDateTime(event) {
+  return new Date(`${event.date}T${event.time || '23:59'}`);
+}
 
 /**
  * カレンダーセルに付ける状態クラスを返す。
@@ -269,16 +280,15 @@ onMounted(() => {
 
     <section v-else class="list-panel" aria-label="入力済みの予定リスト">
       <div class="section-heading">
-        <h2>入力済みの予定</h2>
+        <h2>これからの予定</h2>
         <button type="button" class="text-button" @click="openNewEvent(todayKey)">新規入力</button>
       </div>
 
       <div v-if="sortedEvents.length" class="event-list">
-        <article v-for="event in sortedEvents" :key="event.id" class="event-card">
+        <article v-for="event in sortedEvents" :key="event.id" class="event-card compact">
           <div>
             <time>{{ formatDayLabel(event.date) }}{{ event.time ? ` ${event.time}` : '' }}</time>
             <h3>{{ event.title }}</h3>
-            <p v-if="event.memo">{{ event.memo }}</p>
           </div>
           <div class="event-actions">
             <button type="button" @click="editEvent(event)">編集</button>
@@ -286,7 +296,7 @@ onMounted(() => {
           </div>
         </article>
       </div>
-      <p v-else class="empty">入力済みの予定はありません。</p>
+      <p v-else class="empty">これからの予定はありません。</p>
     </section>
 
     <button type="button" class="fab" aria-label="予定を追加" @click="openNewEvent()">＋</button>
