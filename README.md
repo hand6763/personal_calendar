@@ -68,18 +68,27 @@ npm run preview
 
 `vite.config.js` の `base: './'` により、リポジトリ直下でもサブパスでも動きやすい設定にしています。
 
-公開時の例:
+このリポジトリにはGitHub Actionsの公開ワークフローを用意しています。
+
+公開手順:
+
+1. 変更を `main` ブランチへコミットします。
+2. GitHubへpushします。
+3. GitHubのリポジトリ画面で `Settings` → `Pages` を開きます。
+4. `Build and deployment` の `Source` を `GitHub Actions` にします。
+5. `Actions` タブで `Deploy to GitHub Pages` が成功するのを待ちます。
+
+ローカルで事前確認する場合:
 
 ```bash
 npm run build
 ```
 
-GitHub Pagesでは `dist` の内容を公開します。GitHub ActionsでビルドしてPagesへデプロイする構成にすると扱いやすいです。
+GitHub Pagesでは、GitHub Actionsが `dist` の内容を公開します。
 
 追加で検討するとよい設定:
 
 - iPhone向けにPNGの `apple-touch-icon` を追加
-- GitHub ActionsのPagesデプロイワークフローを追加
 - カスタムドメインを使う場合は `public/CNAME` を追加
 
 ## 今後追加しやすい機能
