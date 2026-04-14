@@ -1,4 +1,5 @@
 :root {
+  /* 色を戻す/試すときは、まずこのトークン群だけを見る。 */
   --app-bg: #eef8ef;
   --surface: #fbfffb;
   --surface-soft: #f6fbf7;
@@ -39,6 +40,7 @@ textarea {
 }
 
 button {
+  /* iOS/Androidで押しやすいよう、主要操作は48px前後のタップ領域にする。 */
   min-height: 48px;
   border: 0;
   border-radius: 8px;

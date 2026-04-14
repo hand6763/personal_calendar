@@ -11,6 +11,7 @@ const events = ref([]);
 const isReady = ref(false);
 const dbError = ref('');
 const online = ref(navigator.onLine);
+// スマホでは予定確認を優先するため、初期表示は一覧にする。
 const viewMode = ref('list');
 const isModalOpen = ref(false);
 
@@ -28,6 +29,7 @@ const monthDays = computed(() => buildMonthDays(currentMonth.value));
 const monthLabel = computed(() => formatMonthLabel(currentMonth.value));
 const selectedLabel = computed(() => formatDayLabel(selectedDate.value));
 const selectedEvents = computed(() => events.value.filter((event) => event.date === selectedDate.value));
+// 一覧表示は「今日から」ではなく全予定を日付順で見せる。過去予定の確認にも使うため。
 const sortedEvents = computed(() =>
   [...events.value].sort((a, b) => `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`))
 );
@@ -38,7 +40,13 @@ const eventCountByDate = computed(() =>
   }, {})
 );
 
+/**
+ * カレンダーセルに付ける状態クラスを返す。
+ * @param {object} day buildMonthDaysで生成した日付情報。
+ * @returns {object} Vueのclassバインディング用オブジェクト。
+ */
 function dayClass(day) {
+  // 土日祝と選択状態の優先順位はCSS側で管理し、ここでは判定だけにする。
   return {
     muted: !day.inMonth,
     today: day.isToday,
@@ -49,11 +57,20 @@ function dayClass(day) {
   };
 }
 
+/**
+ * 新規入力時に使う現在時刻の初期値を作る。
+ * @returns {string} HH:00形式の時刻。
+ */
 function currentHourTime() {
   const now = new Date();
+  // 新規入力の初期値は現在の「時」だけ使い、分は10分単位入力に合わせて00に寄せる。
   return `${String(now.getHours()).padStart(2, '0')}:00`;
 }
 
+/**
+ * 入力フォームを指定日の新規予定状態に戻す。
+ * @param {string} date 予定日としてセットする日付キー。
+ */
 function resetForm(date = selectedDate.value) {
   form.id = '';
   form.title = '';
@@ -62,23 +79,41 @@ function resetForm(date = selectedDate.value) {
   form.memo = '';
 }
 
+/**
+ * カレンダーで選択中の日付を変更する。
+ * @param {string} dateKey 選択する日付キー。
+ */
 function selectDay(dateKey) {
   selectedDate.value = dateKey;
 }
 
+/**
+ * 新規予定入力モーダルを開く。
+ * @param {string} date 初期表示する予定日の日付キー。
+ */
 function openNewEvent(date = selectedDate.value) {
   resetForm(date);
   isModalOpen.value = true;
 }
 
+/**
+ * 予定入力モーダルを閉じる。
+ */
 function closeModal() {
   isModalOpen.value = false;
 }
 
+/**
+ * 表示中のカレンダー月を前後に移動する。
+ * @param {number} amount 増減する月数。
+ */
 function moveMonth(amount) {
   currentMonth.value = addMonths(currentMonth.value, amount);
 }
 
+/**
+ * IndexedDBから予定を読み込み、画面表示用の配列に反映する。
+ */
 async function loadEvents() {
   dbError.value = '';
   try {
@@ -91,6 +126,9 @@ async function loadEvents() {
   }
 }
 
+/**
+ * 入力中の予定を保存し、一覧とカレンダー表示へ即時反映する。
+ */
 async function submitEvent() {
   if (!form.title.trim()) return;
 
@@ -98,6 +136,7 @@ async function submitEvent() {
   try {
     const saved = await saveEvent({ ...form });
     const index = events.value.findIndex((event) => event.id === saved.id);
+    // IndexedDBへ保存後、画面側の配列も同じレコードで差し替えて再読込なしに反映する。
     if (index >= 0) {
       events.value.splice(index, 1, saved);
     } else {
@@ -113,6 +152,10 @@ async function submitEvent() {
   }
 }
 
+/**
+ * 既存予定を入力フォームへ読み込み、編集モーダルを開く。
+ * @param {object} event 編集対象の予定レコード。
+ */
 function editEvent(event) {
   form.id = event.id;
   form.title = event.title;
@@ -122,6 +165,10 @@ function editEvent(event) {
   isModalOpen.value = true;
 }
 
+/**
+ * 指定した予定を削除し、画面表示からも取り除く。
+ * @param {string} id 削除する予定ID。
+ */
 async function removeEvent(id) {
   dbError.value = '';
   try {
@@ -139,6 +186,7 @@ async function removeEvent(id) {
 
 onMounted(() => {
   loadEvents();
+  // オフライン時も保存済み予定は使えるので、状態表示だけを切り替える。
   window.addEventListener('online', () => {
     online.value = true;
   });

@@ -1,3 +1,7 @@
+/**
+ * 外部APIなしでオフライン表示するための祝日マップ。
+ * 年が増えた場合や法改正があった場合は、このオブジェクトを更新する。
+ */
 const HOLIDAYS = {
   '2026-01-01': '元日',
   '2026-01-12': '成人の日',
@@ -36,6 +40,11 @@ const HOLIDAYS = {
   '2027-11-23': '勤労感謝の日',
 };
 
+/**
+ * 指定日の祝日名を取得する。
+ * @param {string} dateKey YYYY-MM-DD形式の日付キー。
+ * @returns {string} 祝日名。祝日でない場合は空文字。
+ */
 export function getHolidayName(dateKey) {
   return HOLIDAYS[dateKey] || '';
 }
