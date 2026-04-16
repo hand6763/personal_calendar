@@ -64,6 +64,7 @@ textarea {
   border-radius: 8px;
   color: var(--text);
   background: var(--surface);
+  font-size: 16px;
 }
 
 input {
@@ -574,6 +575,45 @@ label {
   height: 1px;
   opacity: 0;
   pointer-events: none;
+}
+
+.delete-modal {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+
+.delete-modal h2 {
+  margin-top: 0;
+}
+
+.delete-modal p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.delete-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  margin: 0 auto 2px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--danger);
+  background: var(--danger-soft);
+  font-weight: 700;
+}
+
+.delete-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.danger-solid {
+  background: var(--danger);
 }
 
 .portfolio-panel {

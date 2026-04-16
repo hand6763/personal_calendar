@@ -15,6 +15,7 @@ const online = ref(navigator.onLine);
 const viewMode = ref('list');
 const isModalOpen = ref(false);
 const isBackupModalOpen = ref(false);
+const pendingDeleteEvent = ref(null);
 const importMode = ref('merge');
 const backupMessage = ref('');
 const fileInput = ref(null);
@@ -134,6 +135,21 @@ function closeBackupModal() {
 }
 
 /**
+ * 削除確認モーダルを開く。
+ * @param {object} event 削除対象の予定レコード。
+ */
+function requestDeleteEvent(event) {
+  pendingDeleteEvent.value = event;
+}
+
+/**
+ * 削除確認モーダルを閉じる。
+ */
+function closeDeleteModal() {
+  pendingDeleteEvent.value = null;
+}
+
+/**
  * 表示中のカレンダー月を前後に移動する。
  * @param {number} amount 増減する月数。
  */
@@ -212,6 +228,16 @@ async function removeEvent(id) {
     dbError.value = '予定を削除できませんでした。';
     console.error(error);
   }
+}
+
+/**
+ * 確認済みの予定削除を実行する。
+ */
+async function confirmDeleteEvent() {
+  if (!pendingDeleteEvent.value) return;
+  const targetId = pendingDeleteEvent.value.id;
+  closeDeleteModal();
+  await removeEvent(targetId);
 }
 
 /**
@@ -317,6 +343,7 @@ onMounted(() => {
     if (event.key === 'Escape') {
       closeModal();
       closeBackupModal();
+      closeDeleteModal();
     }
   });
 });
@@ -392,7 +419,7 @@ onMounted(() => {
           </div>
           <div class="event-actions">
             <button type="button" @click="editEvent(event)">編集</button>
-            <button type="button" class="danger" @click="removeEvent(event.id)">削除</button>
+            <button type="button" class="danger" @click="requestDeleteEvent(event)">削除</button>
           </div>
         </article>
       </div>
@@ -413,7 +440,7 @@ onMounted(() => {
           </div>
           <div class="event-actions">
             <button type="button" @click="editEvent(event)">編集</button>
-            <button type="button" class="danger" @click="removeEvent(event.id)">削除</button>
+            <button type="button" class="danger" @click="requestDeleteEvent(event)">削除</button>
           </div>
         </article>
       </div>
@@ -491,6 +518,22 @@ onMounted(() => {
               <button type="submit">{{ form.id ? '更新する' : '保存する' }}</button>
             </div>
           </form>
+        </section>
+      </div>
+    </teleport>
+
+    <teleport to="body">
+      <div v-if="pendingDeleteEvent" class="modal-backdrop" role="presentation" @click.self="closeDeleteModal">
+        <section class="modal delete-modal" role="dialog" aria-modal="true" aria-label="予定の削除確認">
+          <div class="delete-icon" aria-hidden="true">!</div>
+          <h2>予定を削除しますか？</h2>
+          <p>
+            「{{ pendingDeleteEvent.title }}」を削除します。この操作は元に戻せません。
+          </p>
+          <div class="delete-actions">
+            <button type="button" class="secondary" @click="closeDeleteModal">キャンセル</button>
+            <button type="button" class="danger-solid" @click="confirmDeleteEvent">削除する</button>
+          </div>
         </section>
       </div>
     </teleport>
