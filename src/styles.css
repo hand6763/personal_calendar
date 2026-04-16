@@ -55,7 +55,10 @@ button {
 
 input,
 textarea {
+  display: block;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text);
@@ -71,6 +74,9 @@ input {
 input[type="date"],
 input[type="time"] {
   display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
   height: 48px;
   min-height: 48px;
   padding: 0 12px;
@@ -448,6 +454,7 @@ h3 {
 label {
   display: grid;
   gap: 6px;
+  min-width: 0;
   color: var(--text-muted);
   font-size: 0.9rem;
 }
@@ -482,6 +489,7 @@ label {
 
 .modal {
   width: min(100%, 560px);
+  min-width: 0;
   max-height: min(88vh, 720px);
   overflow: auto;
   padding: 18px;
