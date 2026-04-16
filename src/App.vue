@@ -61,7 +61,7 @@ function dayClass(day) {
   return {
     muted: !day.inMonth,
     today: day.isToday,
-    selected: selectedDate === day.key,
+    selected: selectedDate.value === day.key,
     saturday: day.date.getDay() === 6,
     sunday: day.date.getDay() === 0,
     holiday: Boolean(getHolidayName(day.key)),

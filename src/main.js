@@ -4,7 +4,7 @@ import './styles.css';
 
 createApp(App).mount('#app');
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
   let refreshing = false;
 
   /**
