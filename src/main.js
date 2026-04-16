@@ -4,6 +4,35 @@ import './styles.css';
 
 createApp(App).mount('#app');
 
+if ('serviceWorker' in navigator && import.meta.env.DEV) {
+  /**
+   * 開発中は過去にlocalhostへ登録されたService Workerを解除する。
+   * Viteの依存最適化ファイルを古いPWAキャッシュが返すと、504 Outdated Optimize Depの原因になる。
+   */
+  window.addEventListener('load', async () => {
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const hasController = Boolean(navigator.serviceWorker.controller);
+      await Promise.all(registrations.map((registration) => registration.unregister()));
+
+      let deletedAppCache = false;
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        const appCaches = cacheNames.filter((name) => name.startsWith('personal-calendar-'));
+        deletedAppCache = appCaches.length > 0;
+        await Promise.all(appCaches.map((name) => caches.delete(name)));
+      }
+
+      if ((registrations.length > 0 || hasController || deletedAppCache) && !sessionStorage.getItem('dev-sw-cleaned')) {
+        sessionStorage.setItem('dev-sw-cleaned', 'true');
+        window.location.reload();
+      }
+    } catch (error) {
+      console.info('Development service worker cleanup failed:', error);
+    }
+  });
+}
+
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   let refreshing = false;
 

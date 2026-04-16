@@ -72,6 +72,10 @@ textarea {
   padding: 12px;
 }
 
+.page-shell {
+  min-height: 100vh;
+}
+
 .app-shell {
   width: min(100%, 760px);
   min-height: 100vh;
@@ -129,6 +133,33 @@ h3 {
 
 .status.offline {
   background: var(--danger);
+}
+
+.topbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.backup-icon-button {
+  display: grid;
+  width: 44px;
+  min-height: 44px;
+  place-items: center;
+  color: var(--primary-strong);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.backup-icon-button svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
 }
 
 .view-toggle {
@@ -460,6 +491,84 @@ label {
   font-size: 1.25rem;
 }
 
+.backup-copy {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  line-height: 1.7;
+}
+
+.backup-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.import-mode {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.import-mode legend {
+  padding: 0 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.import-mode label {
+  display: flex;
+  grid-template-columns: none;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+}
+
+.import-mode input {
+  width: auto;
+  min-height: auto;
+}
+
+.file-input {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portfolio-panel {
+  display: none;
+}
+
+.portfolio-panel p,
+.portfolio-panel li {
+  color: var(--text-muted);
+  line-height: 1.75;
+}
+
+.portfolio-panel h2 {
+  margin-top: 0;
+  font-size: 1.55rem;
+  line-height: 1.45;
+}
+
+.portfolio-panel h3 {
+  margin-top: 24px;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.portfolio-panel ol,
+.portfolio-panel ul {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding-left: 1.25em;
+}
+
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
@@ -479,5 +588,33 @@ textarea:focus-visible {
 
   .modal-backdrop {
     align-items: center;
+  }
+}
+
+@media (min-width: 980px) {
+  .page-shell {
+    display: grid;
+    grid-template-columns: minmax(420px, 760px) minmax(280px, 360px);
+    gap: 28px;
+    align-items: start;
+    width: min(100%, 1180px);
+    margin: 0 auto;
+    padding-right: 24px;
+  }
+
+  .app-shell {
+    margin: 0;
+  }
+
+  .portfolio-panel {
+    position: sticky;
+    top: 28px;
+    display: block;
+    margin-top: calc(18px + env(safe-area-inset-top));
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: 0 14px 36px rgb(77 109 87 / 0.1);
   }
 }

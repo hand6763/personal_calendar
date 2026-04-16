@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { addMonths, buildMonthDays, formatDayLabel, formatMonthLabel, toDateKey } from './date';
-import { deleteEvent, getAllEvents, saveEvent } from './db';
+import { clearEvents, deleteEvent, getAllEvents, saveEvent, saveEvents } from './db';
 import { getHolidayName } from './holidays';
 
 const todayKey = toDateKey(new Date());
@@ -14,6 +14,10 @@ const online = ref(navigator.onLine);
 // スマホでは予定確認を優先するため、初期表示は一覧にする。
 const viewMode = ref('list');
 const isModalOpen = ref(false);
+const isBackupModalOpen = ref(false);
+const importMode = ref('merge');
+const backupMessage = ref('');
+const fileInput = ref(null);
 
 const form = reactive({
   id: '',
@@ -115,6 +119,21 @@ function closeModal() {
 }
 
 /**
+ * バックアップ操作モーダルを開く。
+ */
+function openBackupModal() {
+  backupMessage.value = '';
+  isBackupModalOpen.value = true;
+}
+
+/**
+ * バックアップ操作モーダルを閉じる。
+ */
+function closeBackupModal() {
+  isBackupModalOpen.value = false;
+}
+
+/**
  * 表示中のカレンダー月を前後に移動する。
  * @param {number} amount 増減する月数。
  */
@@ -195,6 +214,96 @@ async function removeEvent(id) {
   }
 }
 
+/**
+ * 保存済み予定をJSONファイルとして書き出す。
+ */
+function exportBackup() {
+  const backup = {
+    app: 'personal-calendar',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    events: events.value,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `personal-calendar-backup-${toDateKey(new Date())}.json`;
+  link.click();
+  URL.revokeObjectURL(url);
+  backupMessage.value = 'バックアップを書き出しました。';
+}
+
+/**
+ * ファイル選択を開いて、バックアップJSONを読み込む準備をする。
+ */
+function openImportFile() {
+  backupMessage.value = '';
+  fileInput.value?.click();
+}
+
+/**
+ * 選択されたバックアップJSONを読み込む。
+ * @param {Event} event ファイル選択イベント。
+ */
+async function importBackup(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+
+  try {
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    const importedEvents = validateBackupEvents(backup);
+
+    if (importMode.value === 'replace') {
+      const ok = window.confirm('現在の予定をすべて削除して、バックアップ内容に置き換えます。よろしいですか？');
+      if (!ok) return;
+      await clearEvents();
+      events.value = [];
+    }
+
+    const saved = await saveEvents(importedEvents);
+    const merged = new Map(events.value.map((item) => [item.id, item]));
+    saved.forEach((item) => merged.set(item.id, item));
+    events.value = [...merged.values()].sort((a, b) =>
+      `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`)
+    );
+    backupMessage.value = `${saved.length}件の予定を読み込みました。`;
+  } catch (error) {
+    backupMessage.value = 'バックアップを読み込めませんでした。JSONファイルの内容を確認してください。';
+    console.error(error);
+  } finally {
+    event.target.value = '';
+  }
+}
+
+/**
+ * バックアップJSONから予定配列を取り出し、保存可能な形だけに絞る。
+ * @param {object} backup 読み込んだバックアップJSON。
+ * @returns {Array<object>} 検証済みの予定配列。
+ */
+function validateBackupEvents(backup) {
+  if (!Array.isArray(backup?.events)) {
+    throw new Error('Invalid backup format');
+  }
+
+  return backup.events.map((event) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(event.date || '') || !event.title?.trim()) {
+      throw new Error('Invalid event format');
+    }
+
+    return {
+      id: event.id || crypto.randomUUID(),
+      date: event.date,
+      title: event.title.trim(),
+      time: /^\d{2}:\d{2}$/.test(event.time || '') ? event.time : '',
+      memo: event.memo || '',
+      createdAt: event.createdAt,
+      updatedAt: event.updatedAt,
+    };
+  });
+}
+
 onMounted(() => {
   loadEvents();
   // オフライン時も保存済み予定は使えるので、状態表示だけを切り替える。
@@ -205,19 +314,31 @@ onMounted(() => {
     online.value = false;
   });
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeModal();
+    if (event.key === 'Escape') {
+      closeModal();
+      closeBackupModal();
+    }
   });
 });
 </script>
 
 <template>
+  <div class="page-shell">
   <main class="app-shell">
     <header class="topbar">
       <div>
         <p class="eyebrow">Personal Calendar</p>
         <h1>カレンダー</h1>
       </div>
-      <span class="status" :class="{ offline: !online }">{{ online ? 'オンライン' : 'オフライン' }}</span>
+      <div class="topbar-actions">
+        <button type="button" class="backup-icon-button" aria-label="バックアップ" @click="openBackupModal">
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M12 4v10m0 0 4-4m-4 4-4-4" />
+            <path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </button>
+        <span class="status" :class="{ offline: !online }">{{ online ? 'オンライン' : 'オフライン' }}</span>
+      </div>
     </header>
 
     <section class="view-toggle" aria-label="表示の切り替え">
@@ -300,6 +421,42 @@ onMounted(() => {
     </section>
 
     <button type="button" class="fab" aria-label="予定を追加" @click="openNewEvent()">＋</button>
+  </main>
+
+  <aside class="portfolio-panel" aria-label="アプリの使い方と特徴">
+    <p class="eyebrow">Note</p>
+    <h2>使いやすさと保守性を大切にした個人カレンダー</h2>
+    <p>
+      スマホで予定をすぐ確認できることを優先し、日々の操作が迷わないシンプルな画面にしました。
+      ログインやサーバーを使わず、個人利用で始めやすい構成です。
+    </p>
+
+    <section>
+      <h3>使いやすさ</h3>
+      <ol>
+        <li>最初に「これからの予定」を近い順で表示し、確認にかかる時間を減らしました。</li>
+        <li>予定の追加や編集はモーダルにまとめ、画面移動なしで操作できます。</li>
+        <li>土日祝、今日、選択中の日付を見分けやすくし、予定を立てやすくしました。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h3>メンテナンス性</h3>
+      <ul>
+        <li>画面、日付処理、保存処理を分け、変更箇所を追いやすくしています。</li>
+        <li>予定データはシンプルなJSON形式で、バックアップや将来の拡張に備えています。</li>
+        <li>色や余白はCSS変数で管理し、デザイン変更を小さな修正で行えるようにしました。</li>
+      </ul>
+    </section>
+
+    <section>
+      <h3>実用面</h3>
+      <p>
+        予定は端末内に保存し、オフラインでも保存済みデータを確認できます。
+        JSONバックアップにより、機種変更やブラウザデータ削除にも備えられます。
+      </p>
+    </section>
+  </aside>
 
     <teleport to="body">
       <div v-if="isModalOpen" class="modal-backdrop" role="presentation" @click.self="closeModal">
@@ -334,5 +491,40 @@ onMounted(() => {
         </section>
       </div>
     </teleport>
-  </main>
+
+    <teleport to="body">
+      <div v-if="isBackupModalOpen" class="modal-backdrop" role="presentation" @click.self="closeBackupModal">
+        <section class="modal backup-modal" role="dialog" aria-modal="true" aria-label="バックアップ">
+          <div class="modal-heading">
+            <h2>バックアップ</h2>
+            <button type="button" class="icon-button" aria-label="閉じる" @click="closeBackupModal">×</button>
+          </div>
+
+          <p class="backup-copy">
+            予定データをJSONファイルとして保存できます。機種変更やブラウザデータ削除に備えて、定期的に保管してください。
+          </p>
+
+          <div class="backup-actions">
+            <button type="button" @click="exportBackup">JSONを書き出す</button>
+            <button type="button" class="secondary" @click="openImportFile">JSONを読み込む</button>
+          </div>
+
+          <fieldset class="import-mode">
+            <legend>読み込み方法</legend>
+            <label>
+              <input v-model="importMode" type="radio" value="merge" />
+              追加・更新する
+            </label>
+            <label>
+              <input v-model="importMode" type="radio" value="replace" />
+              すべて置き換える
+            </label>
+          </fieldset>
+
+          <p v-if="backupMessage" class="notice">{{ backupMessage }}</p>
+          <input ref="fileInput" class="file-input" type="file" accept="application/json,.json" @change="importBackup" />
+        </section>
+      </div>
+    </teleport>
+  </div>
 </template>

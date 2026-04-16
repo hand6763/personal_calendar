@@ -71,19 +71,23 @@ export function getAllEvents() {
  * @returns {Promise<object>} 保存後の予定レコード。
  */
 export function saveEvent(event) {
-  const now = new Date().toISOString();
   // JSONエクスポートしやすいよう、予定はネストしないフラットなレコードで保存する。
-  const record = {
-    id: event.id || crypto.randomUUID(),
-    date: event.date,
-    title: event.title.trim(),
-    time: event.time || '',
-    memo: event.memo?.trim() || '',
-    createdAt: event.createdAt || now,
-    updatedAt: now,
-  };
+  const record = normalizeEvent({ ...event, updatedAt: new Date().toISOString() });
 
   return runStore('readwrite', (store) => store.put(record)).then(() => record);
+}
+
+/**
+ * 複数の予定をまとめて保存または更新する。
+ * @param {Array<object>} events 保存する予定レコードの配列。
+ * @returns {Promise<Array<object>>} 保存後の予定レコード配列。
+ */
+export function saveEvents(events) {
+  const savedEvents = events.map((event) => normalizeEvent(event));
+  return runStore('readwrite', (store) => {
+    savedEvents.forEach((event) => store.put(event));
+    return null;
+  }).then(() => savedEvents);
 }
 
 /**
@@ -93,4 +97,30 @@ export function saveEvent(event) {
  */
 export function deleteEvent(id) {
   return runStore('readwrite', (store) => store.delete(id));
+}
+
+/**
+ * 予定をすべて削除する。
+ * @returns {Promise<unknown>} 削除処理の結果。
+ */
+export function clearEvents() {
+  return runStore('readwrite', (store) => store.clear());
+}
+
+/**
+ * 保存用の予定レコードを正規化する。
+ * @param {object} event 入力またはインポートされた予定データ。
+ * @returns {object} 保存可能な予定レコード。
+ */
+function normalizeEvent(event) {
+  const now = new Date().toISOString();
+  return {
+    id: event.id || crypto.randomUUID(),
+    date: event.date,
+    title: event.title.trim(),
+    time: event.time || '',
+    memo: event.memo?.trim() || '',
+    createdAt: event.createdAt || now,
+    updatedAt: event.updatedAt || now,
+  };
 }
