@@ -420,7 +420,6 @@ onMounted(() => {
       <p v-else class="empty">これからの予定はありません。</p>
     </section>
 
-    <button type="button" class="fab" aria-label="予定を追加" @click="openNewEvent()">＋</button>
   </main>
 
   <aside class="portfolio-panel" aria-label="アプリの使い方と特徴">

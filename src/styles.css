@@ -60,11 +60,32 @@ textarea {
   border-radius: 8px;
   color: var(--text);
   background: var(--surface);
+  -webkit-appearance: none;
+  appearance: none;
 }
 
 input {
   min-height: 48px;
   padding: 0 12px;
+  line-height: 48px;
+}
+
+input[type="date"],
+input[type="time"] {
+  display: block;
+  min-height: 48px;
+  line-height: normal;
+}
+
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value {
+  min-height: 48px;
+  text-align: left;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="time"]::-webkit-calendar-picker-indicator {
+  opacity: 0.65;
 }
 
 textarea {
@@ -412,7 +433,7 @@ h3 {
 
 .modal form {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 12px;
   margin-top: 12px;
 }
@@ -438,20 +459,6 @@ label {
 .secondary {
   color: var(--primary-strong);
   background: var(--primary-soft);
-}
-
-.fab {
-  position: fixed;
-  right: max(18px, env(safe-area-inset-right));
-  bottom: calc(18px + env(safe-area-inset-bottom));
-  z-index: 10;
-  width: 56px;
-  height: 56px;
-  min-height: 56px;
-  border-radius: 8px;
-  box-shadow: 0 10px 24px rgb(34 53 45 / 0.16);
-  font-size: 1.6rem;
-  line-height: 1;
 }
 
 .modal-backdrop {
@@ -579,6 +586,10 @@ textarea:focus-visible {
 @media (min-width: 700px) {
   .app-shell {
     padding-inline: 24px;
+  }
+
+  .modal form {
+    grid-template-columns: 1fr 1fr;
   }
 
   .day-panel,
