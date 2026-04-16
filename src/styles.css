@@ -73,8 +73,9 @@ input {
 
 input[type="date"],
 input[type="time"] {
-  display: block;
-  width: 100%;
+  display: flex;
+  flex: 1 0 0;
+  width: auto;
   max-width: 100%;
   min-width: 0;
   height: 48px;
@@ -86,6 +87,19 @@ input[type="time"] {
   -webkit-appearance: textfield;
   appearance: auto;
   color-scheme: light;
+}
+
+.ios-native-input {
+  display: flex;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ios-native-input input[type="date"],
+.ios-native-input input[type="time"] {
+  flex: 1 0 0;
+  -webkit-flex: 1 0 0;
 }
 
 input[type="date"]::-webkit-date-and-time-value,

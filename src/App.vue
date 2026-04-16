@@ -468,11 +468,15 @@ onMounted(() => {
           <form @submit.prevent="submitEvent">
             <label>
               日付
-              <input v-model="form.date" type="date" required />
+              <span class="ios-native-input">
+                <input v-model="form.date" type="date" required />
+              </span>
             </label>
             <label>
               時刻
-              <input v-model="form.time" type="time" step="600" />
+              <span class="ios-native-input">
+                <input v-model="form.time" type="time" step="600" />
+              </span>
             </label>
             <label class="wide">
               タイトル
