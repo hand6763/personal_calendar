@@ -1,22 +1,22 @@
 :root {
   /* 色を戻す/試すときは、まずこのトークン群だけを見る。 */
-  --app-bg: #eef8ef;
-  --surface: #fbfffb;
-  --surface-soft: #f6fbf7;
-  --border: #d6e7da;
-  --text: #22352d;
-  --text-muted: #5a6f62;
-  --primary: #557c64;
-  --primary-strong: #3f684f;
-  --primary-soft: #dceee1;
-  --today: #7aa387;
-  --selected: #5f7f68;
-  --selected-border: #4d6d57;
+  --app-bg: #edf5ff;
+  --surface: #fbfdff;
+  --surface-soft: #f5f9ff;
+  --border: #d3e2f1;
+  --text: #203449;
+  --text-muted: #526b82;
+  --primary: #426e9e;
+  --primary-strong: #265b94;
+  --primary-soft: #dceafa;
+  --today: #6599ca;
+  --selected: #416e9e;
+  --selected-border: #355e89;
   --danger: #a45c55;
   --danger-soft: #f4e7e4;
   --saturday: #2f6f9f;
   --sunday: #a8564e;
-  --event-dot: #d57b5f;
+  --event-dot: #64a5dd;
   font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", "Segoe UI", sans-serif;
   color: var(--text);
   background: var(--app-bg);
@@ -214,7 +214,7 @@ h3 {
 
 .view-toggle {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   min-height: 48px;
   margin-bottom: 16px;
@@ -225,7 +225,8 @@ h3 {
 }
 
 .view-toggle button {
-  min-height: 40px;
+  min-height: 48px;
+  padding-inline: 2px;
   color: var(--text-muted);
   background: transparent;
 }
@@ -233,6 +234,149 @@ h3 {
 .view-toggle button.active {
   color: #ffffff;
   background: var(--primary-strong);
+}
+
+.todo-view {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.todo-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.todo-panel .section-heading span,
+.todo-memo {
+  color: var(--text-muted);
+  font-size: 0.875rem;
+}
+
+.todo-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.todo-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.todo-check,
+.todo-detail,
+.todo-completed-toggle {
+  color: var(--text);
+  background: transparent;
+}
+
+.todo-check {
+  display: grid;
+  place-items: center;
+  width: 52px;
+}
+
+.todo-check span {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  font-size: 0.875rem;
+}
+
+.is-completed .todo-check span {
+  color: white;
+  background: var(--primary-strong);
+}
+
+.is-completed .todo-detail-title {
+  color: var(--text-muted);
+  text-decoration: line-through;
+}
+
+.todo-detail {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+  padding: 10px 12px 10px 0;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+.todo-memo {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.todo-completed-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-inline: 12px;
+  margin-bottom: 8px;
+}
+
+.todo-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.todo-quick-add {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  margin-top: auto;
+  padding: 12px 0 calc(8px + env(safe-area-inset-bottom));
+  background: var(--app-bg);
+}
+
+.todo-quick-add form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+
+.todo-quick-add button {
+  padding-inline: 14px;
+}
+
+.todo-panel button:disabled {
+  opacity: 0.64;
+  cursor: default;
+}
+
+.todo-dialog {
+  max-width: calc(100% - 32px);
+  color: var(--text);
+  border: 0;
+}
+
+.todo-dialog::backdrop {
+  background: rgb(32 52 73 / 0.34);
+}
+
+.todo-clear,
+.todo-dialog .todo-delete {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.todo-delete-copy {
+  overflow-wrap: anywhere;
 }
 
 .month-nav {
@@ -279,13 +423,13 @@ h3 {
 }
 
 .day.muted {
-  color: #8fa397;
+  color: #8098ae;
   background: var(--surface-soft);
 }
 
 .day.today {
   border-color: var(--today);
-  box-shadow: inset 0 0 0 1px rgb(122 163 135 / 0.55);
+  box-shadow: inset 0 0 0 1px rgb(101 153 202 / 0.55);
 }
 
 .day.saturday {
@@ -301,13 +445,13 @@ h3 {
   color: #ffffff;
   border-color: var(--selected-border);
   background: var(--selected);
-  box-shadow: 0 3px 10px rgb(77 109 87 / 0.18);
+  box-shadow: 0 3px 10px rgb(53 94 137 / 0.18);
 }
 
 .day.today.selected {
   border-color: var(--selected-border);
   background: var(--selected);
-  box-shadow: 0 3px 10px rgb(77 109 87 / 0.18);
+  box-shadow: 0 3px 10px rgb(53 94 137 / 0.18);
 }
 
 .day.today::before {
@@ -500,7 +644,7 @@ label {
   justify-content: center;
   padding: 16px;
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
-  background: rgb(34 53 45 / 0.34);
+  background: rgb(32 52 73 / 0.34);
 }
 
 .modal {
@@ -511,7 +655,7 @@ label {
   padding: 18px;
   border-radius: 8px;
   background: var(--surface);
-  box-shadow: 0 16px 40px rgb(34 53 45 / 0.2);
+  box-shadow: 0 16px 40px rgb(32 52 73 / 0.2);
 }
 
 .modal-heading {
@@ -649,7 +793,7 @@ label {
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgb(85 124 100 / 0.28);
+  outline: 3px solid rgb(66 110 158 / 0.28);
   outline-offset: 2px;
 }
 
@@ -708,6 +852,6 @@ textarea:focus-visible {
     border: 1px solid var(--border);
     border-radius: 8px;
     background: var(--surface);
-    box-shadow: 0 14px 36px rgb(77 109 87 / 0.1);
+    box-shadow: 0 14px 36px rgb(53 94 137 / 0.1);
   }
 }

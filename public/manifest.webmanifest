@@ -1,12 +1,12 @@
 {
-  "name": "Personal Calendar",
-  "short_name": "Calendar",
-  "description": "個人利用向けの端末保存カレンダー",
+  "name": "予定表",
+  "short_name": "予定表",
+  "description": "個人利用向けの予定表",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#eef8ef",
-  "theme_color": "#eef8ef",
+  "background_color": "#edf5ff",
+  "theme_color": "#edf5ff",
   "icons": [
     {
       "src": "./icon-192.png",

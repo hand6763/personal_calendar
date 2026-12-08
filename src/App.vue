@@ -1,14 +1,17 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue';
 import { addMonths, buildMonthDays, formatDayLabel, formatMonthLabel, toDateKey } from './date';
-import { clearEvents, deleteEvent, getAllEvents, saveEvent, saveEvents } from './db';
+import { deleteEvent, getAllEvents, getAllTodos, restoreBackup, saveEvent } from './db';
 import { getHolidayName } from './holidays';
+import TodoPanel from './TodoPanel.vue';
 
 const todayKey = toDateKey(new Date());
 const currentMonth = ref(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
 const selectedDate = ref(todayKey);
 const events = ref([]);
+const todos = ref([]);
 const isReady = ref(false);
+const dataLoaded = ref(false);
 const dbError = ref('');
 const online = ref(navigator.onLine);
 // スマホでは予定確認を優先するため、初期表示は一覧にする。
@@ -18,6 +21,7 @@ const isBackupModalOpen = ref(false);
 const pendingDeleteEvent = ref(null);
 const importMode = ref('merge');
 const backupMessage = ref('');
+const importing = ref(false);
 const fileInput = ref(null);
 
 const form = reactive({
@@ -131,7 +135,7 @@ function openBackupModal() {
  * バックアップ操作モーダルを閉じる。
  */
 function closeBackupModal() {
-  isBackupModalOpen.value = false;
+  if (!importing.value) isBackupModalOpen.value = false;
 }
 
 /**
@@ -163,9 +167,10 @@ function moveMonth(amount) {
 async function loadEvents() {
   dbError.value = '';
   try {
-    events.value = await getAllEvents();
+    [events.value, todos.value] = await Promise.all([getAllEvents(), getAllTodos()]);
+    dataLoaded.value = true;
   } catch (error) {
-    dbError.value = '予定の読み込みに失敗しました。Safariのプライベートブラウズでは保存できない場合があります。';
+    dbError.value = '予定とToDoを読み込めませんでした。他のタブを閉じて再読み込みしてください。';
     console.error(error);
   } finally {
     isReady.value = true;
@@ -246,9 +251,10 @@ async function confirmDeleteEvent() {
 function exportBackup() {
   const backup = {
     app: 'personal-calendar',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     events: events.value,
+    todos: todos.value,
   };
   const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
@@ -274,31 +280,36 @@ function openImportFile() {
  */
 async function importBackup(event) {
   const file = event.target.files?.[0];
-  if (!file) return;
+  if (!file || importing.value) return;
 
+  const replace = importMode.value === 'replace';
+  importing.value = true;
+  backupMessage.value = '読み込み中です。';
   try {
     const text = await file.text();
     const backup = JSON.parse(text);
     const importedEvents = validateBackupEvents(backup);
+    const importedTodos = validateBackupTodos(backup);
 
-    if (importMode.value === 'replace') {
-      const ok = window.confirm('現在の予定をすべて削除して、バックアップ内容に置き換えます。よろしいですか？');
-      if (!ok) return;
-      await clearEvents();
-      events.value = [];
+    if (replace) {
+      const target = importedTodos === undefined ? '予定' : '予定とToDo';
+      if (!window.confirm(`現在の${target}をバックアップ内容に置き換えます。よろしいですか？`)) {
+        backupMessage.value = '';
+        return;
+      }
     }
 
-    const saved = await saveEvents(importedEvents);
-    const merged = new Map(events.value.map((item) => [item.id, item]));
-    saved.forEach((item) => merged.set(item.id, item));
-    events.value = [...merged.values()].sort((a, b) =>
-      `${a.date} ${a.time || ''}`.localeCompare(`${b.date} ${b.time || ''}`)
-    );
-    backupMessage.value = `${saved.length}件の予定を読み込みました。`;
+    await restoreBackup(importedEvents, importedTodos, replace);
+    [events.value, todos.value] = await Promise.all([getAllEvents(), getAllTodos()]);
+    const count = importedTodos === undefined
+      ? `予定${importedEvents.length}件`
+      : `予定${importedEvents.length}件、ToDo${importedTodos.length}件`;
+    backupMessage.value = `${count}を読み込みました。`;
   } catch (error) {
     backupMessage.value = 'バックアップを読み込めませんでした。JSONファイルの内容を確認してください。';
     console.error(error);
   } finally {
+    importing.value = false;
     event.target.value = '';
   }
 }
@@ -330,6 +341,26 @@ function validateBackupEvents(backup) {
   });
 }
 
+function validateBackupTodos(backup) {
+  if (!Object.hasOwn(backup, 'todos') && backup.version !== 2) return undefined;
+  if (!Array.isArray(backup.todos)) throw new Error('Invalid ToDo backup format');
+  return backup.todos.map((todo) => {
+    if (typeof todo?.id !== 'string' || !todo.id || typeof todo.title !== 'string' ||
+      !todo.title.trim() || todo.title.length > 80 || typeof todo.memo !== 'string' ||
+      todo.memo.length > 500 || !Number.isFinite(Date.parse(todo.createdAt)) ||
+      (todo.completedAt !== null && !Number.isFinite(Date.parse(todo.completedAt)))) {
+      throw new Error('Invalid ToDo format');
+    }
+    return {
+      id: todo.id,
+      title: todo.title.trim(),
+      memo: todo.memo.trim(),
+      createdAt: new Date(todo.createdAt).toISOString(),
+      completedAt: todo.completedAt === null ? null : new Date(todo.completedAt).toISOString(),
+    };
+  });
+}
+
 onMounted(() => {
   loadEvents();
   // オフライン時も保存済み予定は使えるので、状態表示だけを切り替える。
@@ -351,14 +382,13 @@ onMounted(() => {
 
 <template>
   <div class="page-shell">
-  <main class="app-shell">
+  <main class="app-shell" :class="{ 'todo-view': viewMode === 'todo' }">
     <header class="topbar">
       <div>
-        <p class="eyebrow">Personal Calendar</p>
-        <h1>カレンダー</h1>
+        <h1>予定表</h1>
       </div>
       <div class="topbar-actions">
-        <button type="button" class="backup-icon-button" aria-label="バックアップ" @click="openBackupModal">
+        <button type="button" class="backup-icon-button" aria-label="バックアップ" :disabled="!dataLoaded" @click="openBackupModal">
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M12 4v10m0 0 4-4m-4 4-4-4" />
             <path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" />
@@ -369,11 +399,14 @@ onMounted(() => {
     </header>
 
     <section class="view-toggle" aria-label="表示の切り替え">
-      <button type="button" :class="{ active: viewMode === 'calendar' }" @click="viewMode = 'calendar'">
+      <button type="button" :class="{ active: viewMode === 'calendar' }" :aria-pressed="viewMode === 'calendar'" @click="viewMode = 'calendar'">
         カレンダー
       </button>
-      <button type="button" :class="{ active: viewMode === 'list' }" @click="viewMode = 'list'">
+      <button type="button" :class="{ active: viewMode === 'list' }" :aria-pressed="viewMode === 'list'" @click="viewMode = 'list'">
         予定リスト
+      </button>
+      <button type="button" :class="{ active: viewMode === 'todo' }" :aria-pressed="viewMode === 'todo'" @click="viewMode = 'todo'">
+        ToDo
       </button>
     </section>
 
@@ -402,7 +435,7 @@ onMounted(() => {
     </template>
 
     <p v-if="dbError" class="notice">{{ dbError }}</p>
-    <p v-else-if="!isReady" class="notice">予定を読み込み中です。</p>
+    <p v-else-if="!isReady" class="notice">読み込み中です。</p>
 
     <section v-if="viewMode === 'calendar'" class="day-panel" aria-label="選択日の予定">
       <div class="section-heading">
@@ -426,7 +459,7 @@ onMounted(() => {
       <p v-else class="empty">この日の予定はありません。</p>
     </section>
 
-    <section v-else class="list-panel" aria-label="入力済みの予定リスト">
+    <section v-else-if="viewMode === 'list'" class="list-panel" aria-label="入力済みの予定リスト">
       <div class="section-heading">
         <h2>これからの予定</h2>
         <button type="button" class="text-button" @click="openNewEvent(todayKey)">新規入力</button>
@@ -447,11 +480,13 @@ onMounted(() => {
       <p v-else class="empty">これからの予定はありません。</p>
     </section>
 
+    <TodoPanel v-show="viewMode === 'todo'" v-model="todos" :disabled="!dataLoaded || importing" />
+
   </main>
 
   <aside class="portfolio-panel" aria-label="アプリの使い方と特徴">
     <p class="eyebrow">Note</p>
-    <h2>使いやすさと保守性を大切にした個人カレンダー</h2>
+    <h2>使いやすさと保守性を大切にした個人予定表</h2>
     <p>
       スマホで予定をすぐ確認できることを優先し、日々の操作が迷わないシンプルな画面にしました。
       ログインやサーバーを使わず、個人利用で始めやすい構成です。
@@ -547,12 +582,12 @@ onMounted(() => {
           </div>
 
           <p class="backup-copy">
-            予定データをJSONファイルとして保存できます。機種変更やブラウザデータ削除に備えて、定期的に保管してください。
+            予定とToDoをJSONファイルとして保存できます。機種変更やブラウザデータ削除に備えて、定期的に保管してください。
           </p>
 
           <div class="backup-actions">
-            <button type="button" @click="exportBackup">JSONを書き出す</button>
-            <button type="button" class="secondary" @click="openImportFile">JSONを読み込む</button>
+            <button type="button" :disabled="importing" @click="exportBackup">JSONを書き出す</button>
+            <button type="button" class="secondary" :disabled="importing" @click="openImportFile">JSONを読み込む</button>
           </div>
 
           <fieldset class="import-mode">
